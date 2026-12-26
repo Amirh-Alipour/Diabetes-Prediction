@@ -1,62 +1,47 @@
-# Diabetes-ANN-Prediction
-An artificial neural network-based model designed to predict diabetes risk based on key health indicators. This project leverages machine learning to analyze patterns in health data, providing insights that can support better decision-making and early risk assessment.
+# Diabetes prediction
 
-# Diabetes-ANN-Prediction
+How much does a neural network add over a linear baseline on this small table?
+Across five held-out folds, logistic regression had the highest pooled ROC AUC.
+The forest missed 12 fewer positive labels at the same cutoff, at the cost of 18 more false positives.
 
-## Overview
-**Diabetes-ANN-Prediction** is a deep learning project aimed at predicting the likelihood of diabetes using an Artificial Neural Network (ANN). The model leverages modern machine learning techniques to analyze health-related data, preprocess it efficiently and provide accurate predictions for diabetes diagnosis.
+[Benchmark](benchmark.py) · [Fold results](results/folds.csv) · [Tests](test_benchmark.py) · [Original experiment](Diabetes%20Prediction/)
 
-## Motivation
-Diabetes is a chronic condition with severe complications if not diagnosed and managed in time. By utilizing neural networks, this project seeks to detect diabetes early and improve clinical decision-making. The model is designed to generalize well on unseen data by incorporating robust data preprocessing, class weighting and advanced regularization techniques.
+## Results
 
-## Project Structure
-The project is developed as a Jupyter Notebook and is organized into the following cells:
+Each of the 768 rows receives one out-of-fold score. The threshold is 0.50 for all models.
 
-1. **Import Libraries & Load Dataset**:  
-   - Import necessary libraries (NumPy, Pandas, TensorFlow, Matplotlib, etc.).
-   - Upload and read the dataset (CSV file).
+| Model | ROC AUC | Average precision | Accuracy | False positives | False negatives |
+|---|---:|---:|---:|---:|---:|
+| Training prevalence | 0.4978 | 0.3479 | 65.10% | 0 | 268 |
+| Logistic regression | 0.8348 | 0.7063 | 77.34% | 59 | 115 |
+| Random forest | 0.8236 | 0.6828 | 76.56% | 77 | 103 |
+| Neural network (32, 16) | 0.7994 | 0.6303 | 72.53% | 46 | 165 |
 
-2. **Data Preprocessing**:  
-   - Handle missing values using `SimpleImputer` (median strategy).
-   - Split the data into training and testing sets.
-   - Scale features using `StandardScaler` to standardize the input data.
+The prior varies slightly between training folds, so its pooled AUC differs from 0.5. Logistic regression ranged from 0.810 to 0.868 across folds. One split schedule cannot establish a reliable ranking across populations. This is a classification exercise with no external or clinical validation.
 
-3. **Build & Train the ANN Model**:  
-   - Define the neural network architecture using multiple Dense layers with L2 regularization and Dropout to prevent overfitting.
-   - Use a custom learning rate scheduler to decay the learning rate over epochs.
-   - Apply class weighting to counterbalance the data imbalance.
-   - Train the model using a combination of EarlyStopping (or alternative strategies) and ModelCheckpoint (if desired).
+## Reproduce
 
-4. **Model Evaluation**:  
-   - Generate predictions and compute evaluation metrics such as Classification Report, ROC-AUC, and Confusion Matrix.
-   - Plot training history (Accuracy & Loss curves), ROC Curve, and Normalized Confusion Matrix with proper dimensions and formatting.
+Use Python 3.12 in a clean environment from the repository root.
 
-## Model Architecture
-The ANN model is structured as follows:
-- **Input Layer**: Accepts standardized features.
-- **Dense Layers**:  
-  - A 128-neuron layer with ReLU activation and L2 regularization.
-  - Followed by a Dropout layer (15% rate) to reduce overfitting.
-  - A 64-neuron layer with ReLU activation and L2 regularization, followed by a 15% Dropout.
-  - Subsequent layers include a 32-neuron layer (with 10% Dropout), a 16-neuron layer, an 8-neuron layer, and a 4-neuron layer.
-- **Output Layer**:  
-  - A single neuron with Sigmoid activation that outputs a probability value (0 to 1) representing the likelihood of diabetes.
+~~~sh
+python -m pip install -r requirements.txt
+python -m unittest -v
+python benchmark.py --out reproduced
+~~~
 
-## Training Configuration
-- **Loss Function**: Binary crossentropy.
-- **Optimizer**: Adam with an initial learning rate of 0.001.
-- **Learning Rate Scheduler**: The learning rate decays exponentially over epochs.
-- **Class Weighting**:  
-  - Weight for class 0: 1.0  
-  - Weight for class 1: 1.5  
-- **Batch Size**: 16  
-- **Epochs**: 200 (with early stopping if the validation loss does not improve over 15 epochs).
+Compare the two CSV files with [results](results/). GitHub Actions also publishes the metrics as a run artifact. The script runs offline after installation and writes only aggregate metrics.
 
-## Evaluation Metrics
-- **Accuracy, Precision, Recall, and F1-Score**: Detailed in the classification report.
-- **ROC-AUC**: Indicates the model's ability to distinguish between diabetic and non-diabetic cases.
-- **Confusion Matrix**: Shows the distribution of true positives, true negatives, false positives, and false negatives.
+## Evaluation design
 
-## License
-This project is licensed under the MIT License.
+- The [bundled CSV](Diabetes%20Prediction/dataset.csv) contains eight features, 500 negative labels and 268 positive labels. The original upload did not document the upstream source or redistribution terms. Verify provenance before reuse.
+- Treat zeros in glucose, blood pressure, skin thickness, insulin and BMI as missing by convention. Retain zero pregnancies. Insulin alone has 374 missing values under this assumption.
+- Use identical stratified folds for all four estimators with seed 42. Each pipeline estimates medians and robust scaling on its training rows alone. No synthetic examples or outlier filtering enter evaluation.
+- The forest uses 200 trees. The small MLP uses early stopping within each training fold. See [summary.csv](results/summary.csv) for the full confusion counts.
 
+## What changed since the notebook?
+
+The original notebook fills missing values by outcome, includes the label during outlier detection and applies scaling and SMOTE before splitting. That exposes information unavailable at prediction time. Its scores should be treated as exploratory.
+
+The saved HDF5 model declares eight inputs, while the notebook also creates dummy features. The pairing is unverified. The benchmark trains fresh models from the CSV and never loads that checkpoint. The original notebook and model remain together for historical review and have separate dependencies.
+
+[MIT license](LICENSE) for project code.
