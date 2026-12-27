@@ -1,10 +1,10 @@
 # Diabetes prediction
 
-How much does a neural network add over a linear baseline on this small table?
-Across five held-out folds, logistic regression had the highest pooled ROC AUC.
-The forest missed 12 fewer positive labels at the same cutoff, at the cost of 18 more false positives.
+The part of my original notebook I'd change first is a function called `median_by_outcome`. It fills in a missing measurement using the median for people with the same diabetes label. For a new row, I'd need to know the answer before I could even prepare the input.
 
-[Benchmark](benchmark.py) · [Fold results](results/folds.csv) · [Tests](test_benchmark.py) · [Original experiment](Diabetes%20Prediction/)
+I kept the [original notebook](Diabetes%20Prediction/main.ipynb) here so you can see the mistake. In [the revised benchmark](benchmark.py), each model learns the medians and scaling parameters from its training fold alone.
+
+[Fold results](results/folds.csv) · [Tests](test_benchmark.py) · [Original experiment](Diabetes%20Prediction/)
 
 ## Results
 
@@ -17,7 +17,11 @@ Each of the 768 rows receives one out-of-fold score. The threshold is 0.50 for a
 | Random forest | 0.8236 | 0.6828 | 76.56% | 77 | 103 |
 | Neural network (32, 16) | 0.7994 | 0.6303 | 72.53% | 46 | 165 |
 
-The prior varies slightly between training folds, so its pooled AUC differs from 0.5. Logistic regression ranged from 0.810 to 0.868 across folds. One split schedule cannot establish a reliable ranking across populations. This is a classification exercise with no external or clinical validation.
+I would start with logistic regression on this dataset. It had the highest pooled ROC AUC, and the neural network missed 50 more positives at the same cutoff.
+
+The harder choice is between logistic regression and the forest. Their accuracies are less than a percentage point apart. At 0.50, the forest missed 12 fewer positives and raised 18 more false alarms. I'd want to know the cost of each mistake before choosing a cutoff.
+
+The training prevalence changes slightly between folds, which explains the baseline AUC of 0.4978. Logistic regression's AUC ranged from 0.810 to 0.868. These results cover one set of five folds and have no external or clinical validation.
 
 ## Reproduce
 
@@ -38,9 +42,9 @@ Compare the two CSV files with [results](results/). GitHub Actions also publishe
 - Use identical stratified folds for all four estimators with seed 42. Each pipeline estimates medians and robust scaling on its training rows alone. No synthetic examples or outlier filtering enter evaluation.
 - The forest uses 200 trees. The small MLP uses early stopping within each training fold. See [summary.csv](results/summary.csv) for the full confusion counts.
 
-## What changed since the notebook?
+## Reading the old notebook
 
-The original notebook fills missing values by outcome, includes the label during outlier detection and applies scaling and SMOTE before splitting. That exposes information unavailable at prediction time. Its scores should be treated as exploratory.
+I also found two issues with the evaluation. The outlier check included the outcome column, and the notebook scaled the data and ran SMOTE before splitting it. I left outlier filtering and oversampling out of the comparison. I wouldn't use the notebook's score to measure an improvement over the benchmark.
 
 The saved HDF5 model declares eight inputs, while the notebook also creates dummy features. The pairing is unverified. The benchmark trains fresh models from the CSV and never loads that checkpoint. The original notebook and model remain together for historical review and have separate dependencies.
 
