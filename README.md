@@ -1,10 +1,10 @@
 # Diabetes prediction
 
-The part of my original notebook I'd change first is a function called `median_by_outcome`. It fills in a missing measurement using the median for people with the same diabetes label. For a new row, I'd need to know the answer before I could even prepare the input.
+This project revisits a mistake in my [original notebook](Diabetes%20Prediction/main.ipynb). The function `median_by_outcome` used the diabetes label to fill in missing measurements. For a new observation, that would require knowing the answer before making a prediction.
 
-I kept the [original notebook](Diabetes%20Prediction/main.ipynb) here so you can see the mistake. In [the revised benchmark](benchmark.py), each model learns the medians and scaling parameters from its training fold alone.
+The [revised benchmark](benchmark.py) compares a prevalence baseline and three classifiers on the same five folds. Each pipeline estimates medians and scaling parameters from its training rows alone. The old notebook remains available so the two approaches can be checked side by side.
 
-[Fold results](results/folds.csv) · [Tests](test_benchmark.py) · [Original experiment](Diabetes%20Prediction/)
+[Fold results](results/folds.csv) · [Tests](test_benchmark.py) · [Original experiment](Diabetes%20Prediction/) · [Evaluation history](CHANGELOG.md)
 
 ## Results
 
