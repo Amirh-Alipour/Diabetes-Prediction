@@ -42,6 +42,12 @@ Compare the two CSV files with [results](results/). GitHub Actions also publishe
 - Use identical stratified folds for all four estimators with seed 42. Each pipeline estimates medians and robust scaling on its training rows alone. No synthetic examples or outlier filtering enter evaluation.
 - The forest uses 200 trees. The small MLP uses early stopping within each training fold. See [summary.csv](results/summary.csv) for the full confusion counts.
 
+## Why the labels matter
+
+Suppose four known measurements are 1, 2, 8 and 10. The first two belong to class 0 and the other two to class 1. The old rule would fill two missing entries with 1.5 and 9 solely because their labels differ. With all four measurements in the training fold, the revised rule fills both with 5.
+
+The [regression test](test_benchmark.py#L30) changes the labels while keeping the measurements fixed. Both missing entries must still receive 5. The [benchmark change](https://github.com/Amirh-Alipour/Diabetes-Prediction/commit/76dc976266a1dc6bb2834e79d17c49580ce6fe06) preserves the old notebook for comparison.
+
 ## Reading the old notebook
 
 I also found two issues with the evaluation. The outlier check included the outcome column, and the notebook scaled the data and ran SMOTE before splitting it. I left outlier filtering and oversampling out of the comparison. I wouldn't use the notebook's score to measure an improvement over the benchmark.

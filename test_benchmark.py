@@ -26,3 +26,12 @@ class ProtocolTests(unittest.TestCase):
 
     def test_counts(self):
         self.assertEqual(b.scores([0, 0, 1, 1], np.array([.1, .6, .3, .5]))[3:], [1, 1, 1, 1])
+
+    def test_training_medians_do_not_depend_on_outcome(self):
+        # The same training measurements have two different label assignments.
+        X = np.array([[1.], [2.], [8.], [10.], [np.nan], [np.nan]])
+        for labels in ([0, 0, 1, 1, 0, 1], [1, 0, 1, 0, 0, 1]):
+            with self.subTest(labels=labels):
+                fit = b.pipeline(b.models()["Logistic"]).fit(X, labels)
+                imputed = fit[0].transform(X)
+                np.testing.assert_array_equal(imputed[-2:, 0], [5., 5.])
