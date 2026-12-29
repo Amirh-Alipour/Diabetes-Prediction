@@ -50,8 +50,8 @@ def pipeline(model):
     return make_pipeline(SimpleImputer(strategy="median"), RobustScaler(), model)
 
 
-def splits(X, y):
-    return StratifiedKFold(5, shuffle=True, random_state=SEED).split(X, y)
+def splits(X, y, seed=SEED):
+    return StratifiedKFold(5, shuffle=True, random_state=seed).split(X, y)
 
 
 def scores(y, prob):
@@ -61,24 +61,51 @@ def scores(y, prob):
                                  accuracy_score(y, pred))] + [tn, fp, fn, tp]
 
 
-def evaluate(X, y):
-    names = list(models())
+def predictions(X, y, names, split_seed):
+    """Share each train/test partition across the requested models."""
     oof = {key: np.full(len(y), np.nan) for key in names}
     folds = []
     with threadpool_limits(limits=1):
-        for fold, (train, test) in enumerate(splits(X, y), 1):
-            for name, model in models().items():
-                fit = pipeline(model).fit(X[train], y[train])
+        for fold, (train, test) in enumerate(splits(X, y, split_seed), 1):
+            estimators = models()
+            for name in names:
+                fit = pipeline(estimators[name]).fit(X[train], y[train])
                 prob = fit.predict_proba(X[test])[:, 1]
                 oof[name][test] = prob
                 folds.append([fold, name, *scores(y[test], prob)])
+    return oof, folds
+
+
+def paired_auc(X, y, split_seed):
+    oof, _ = predictions(X, y, ("Logistic", "Forest"), split_seed)
+    logit = roc_auc_score(y, oof["Logistic"])
+    forest = roc_auc_score(y, oof["Forest"])
+    return logit, forest, logit - forest
+
+
+def evaluate(X, y):
+    names = list(models())
+    oof, folds = predictions(X, y, names, SEED)
     return [[key, *scores(y, oof[key])] for key in names], folds
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=ROOT / "results")
-    out = parser.parse_args().out
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--out", type=Path, default=ROOT / "results")
+    mode.add_argument("--compare-seeds", type=int, nargs="+", metavar="SEED",
+                      help="Print paired logistic and forest AUC for each split instead of writing files")
+    args = parser.parse_args()
+    if args.compare_seeds:
+        if any(s < 0 or s >= 2**32 for s in args.compare_seeds):
+            parser.error("Split seeds must be unsigned 32-bit integers")
+        X, y = load()
+        print("split_seed,logistic_auc,forest_auc,logistic_minus_forest")
+        for seed in args.compare_seeds:
+            values = paired_auc(X, y, seed)
+            print(seed, *(f"{v:.6f}" for v in values), sep=",")
+        return
+    out = args.out
     summary, folds = evaluate(*load())
     out.mkdir(parents=True, exist_ok=True)
     header = "model roc_auc average_precision accuracy tn fp fn tp".split()
