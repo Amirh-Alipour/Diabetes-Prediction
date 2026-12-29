@@ -6,6 +6,12 @@ The [revised benchmark](benchmark.py) compares a prevalence baseline and three c
 
 [Fold results](results/folds.csv) · [Tests](test_benchmark.py) · [Original experiment](Diabetes%20Prediction/) · [Evaluation history](CHANGELOG.md)
 
+## From the notebook to the benchmark
+
+I started this project in March 2025. My [original notebook](https://github.com/Amirh-Alipour/Diabetes-Prediction/blob/a8b17d415f8a3b1c012331fa6db776e3f780bc4a/Diabetes%20Prediction/main.ipynb) covers exploratory analysis, missing values, feature preparation, a random forest and a neural network. It remains available with its original evaluation mistakes.
+
+For the December 2026 revision, AI helped identify leakage, implemented the [fold-by-fold benchmark and tests](https://github.com/Amirh-Alipour/Diabetes-Prediction/commit/76dc976266a1dc6bb2834e79d17c49580ce6fe06), generated the result tables and helped write the documentation. AI also added the [paired comparison across split seeds](https://github.com/Amirh-Alipour/Diabetes-Prediction/pull/2). The results below come from that revision.
+
 ## Results
 
 Each of the 768 rows receives one out-of-fold score. The threshold is 0.50 for all models.
@@ -17,9 +23,9 @@ Each of the 768 rows receives one out-of-fold score. The threshold is 0.50 for a
 | Random forest | 0.8236 | 0.6828 | 76.56% | 77 | 103 |
 | Neural network (32, 16) | 0.7994 | 0.6303 | 72.53% | 46 | 165 |
 
-I would start with logistic regression on this dataset. It had the highest pooled ROC AUC, and the neural network missed 50 more positives at the same cutoff.
+Logistic regression had the highest pooled ROC AUC. At the same cutoff, the neural network missed 50 more positives.
 
-The harder choice is between logistic regression and the forest. Their accuracies are less than a percentage point apart. At 0.50, the forest missed 12 fewer positives and raised 18 more false alarms. I'd want to know the cost of each mistake before choosing a cutoff.
+The harder choice is between logistic regression and the forest. Their accuracies are less than a percentage point apart. At 0.50, the forest missed 12 fewer positives and raised 18 more false alarms. Choosing a cutoff requires weighing the costs of these two errors.
 
 The training prevalence changes slightly between folds, which explains the baseline AUC of 0.4978. Logistic regression's AUC ranged from 0.810 to 0.868. These results cover one set of five folds and have no external or clinical validation.
 
@@ -52,11 +58,11 @@ Across these six partitions, the pooled out-of-fold ROC AUC difference (logistic
 
 Suppose four known measurements are 1, 2, 8 and 10. The first two belong to class 0 and the other two to class 1. The old rule would fill two missing entries with 1.5 and 9 solely because their labels differ. With all four measurements in the training fold, the revised rule fills both with 5.
 
-The [regression test](test_benchmark.py#L30) changes the labels while keeping the measurements fixed. Both missing entries must still receive 5. The [benchmark change](https://github.com/Amirh-Alipour/Diabetes-Prediction/commit/76dc976266a1dc6bb2834e79d17c49580ce6fe06) preserves the old notebook for comparison.
+The [regression test](test_benchmark.py#L44-L51) changes the labels while keeping the measurements fixed. Both missing entries must still receive 5. The [benchmark change](https://github.com/Amirh-Alipour/Diabetes-Prediction/commit/76dc976266a1dc6bb2834e79d17c49580ce6fe06) preserves the old notebook for comparison.
 
 ## Reading the old notebook
 
-I also found two issues with the evaluation. The outlier check included the outcome column, and the notebook scaled the data and ran SMOTE before splitting it. I left outlier filtering and oversampling out of the comparison. I wouldn't use the notebook's score to measure an improvement over the benchmark.
+The notebook also included the outcome column in its outlier check and ran scaling and SMOTE before the train/test split. The revised benchmark omits outlier filtering and oversampling. Since the evaluation protocols differ, a score change between the notebook and the benchmark cannot be attributed to a better model.
 
 The saved HDF5 model declares eight inputs, while the notebook also creates dummy features. The pairing is unverified. The benchmark trains fresh models from the CSV and never loads that checkpoint. The original notebook and model remain together for historical review and have separate dependencies.
 
