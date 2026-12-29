@@ -24,6 +24,20 @@ class ProtocolTests(unittest.TestCase):
         fit.predict([[1e6], [np.nan]])
         self.assertEqual(fit[0].statistics_[0], 3)
 
+    def test_split_seed_changes_partition_only(self):
+        X, y = b.load()
+        original = [test.tolist() for _, test in b.splits(X, y)]
+        changed = [test.tolist() for _, test in b.splits(X, y, 101)]
+        self.assertNotEqual(original, changed)
+        self.assertEqual(sorted(i for fold in changed for i in fold), list(range(len(y))))
+        self.assertEqual(b.models()["Forest"].random_state, b.SEED)
+
+    def test_paired_auc_matches_published_partition(self):
+        logit, forest, delta = b.paired_auc(*b.load(), 42)
+        self.assertEqual(f"{logit:.4f}", "0.8348")
+        self.assertEqual(f"{forest:.4f}", "0.8236")
+        self.assertAlmostEqual(delta, logit - forest)
+
     def test_counts(self):
         self.assertEqual(b.scores([0, 0, 1, 1], np.array([.1, .6, .3, .5]))[3:], [1, 1, 1, 1])
 
