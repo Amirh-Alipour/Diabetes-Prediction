@@ -35,6 +35,12 @@ python benchmark.py --out reproduced
 
 Compare the two CSV files with [results](results/). GitHub Actions also publishes the metrics as a run artifact. The script runs offline after installation and writes only aggregate metrics.
 
+## Sensitivity to the split
+
+Run `python benchmark.py --compare-seeds 42 101 102 103 104 105` to print a CSV comparison without overwriting the published results. Each seed changes the stratified five-fold partition. The two classifiers use the same folds within each run and the forest keeps its original random seed.
+
+Across these six partitions, the pooled out-of-fold ROC AUC difference (logistic minus forest) ranged from 0.005507 to 0.013470. These runs reuse the same 768 records. The range describes sensitivity to partitioning and cannot serve as a confidence interval for new patients.
+
 ## Evaluation design
 
 - The [bundled CSV](Diabetes%20Prediction/dataset.csv) contains eight features, 500 negative labels and 268 positive labels. The original upload did not document the upstream source or redistribution terms. Verify provenance before reuse.
